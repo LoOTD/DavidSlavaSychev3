@@ -51,13 +51,16 @@ bool find_root_on_interval(double a, double b, double A, double B,
 }
 
 int main(int argc, char** argv) {
-    // Устанавливаем русскую кодировку для консоли Windows
+    bool run_tests = false;
+    for (int i = 1; i < argc; i++) {
+        if (std::string(argv[i]) == "--test" || std::string(argv[i]) == "-t") {
+            run_tests = true;
+            break;
+        }
+    }
+
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
-
-    // Альтернативно, можно использовать setlocale
-    // setlocale(LC_ALL, "Russian");
-    // setlocale(LC_ALL, "ru_RU.UTF-8");
 
     MPI_Init(&argc, &argv);
 
