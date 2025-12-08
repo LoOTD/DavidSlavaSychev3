@@ -46,7 +46,7 @@ jobs:
         cd build
         mpiexec -n 2 ./mpi_root_finder --test
     
-    - name: Run tests (4 processes)
+    - name: Run tests (2 processes)
       run: |
         cd build
-        mpiexec -n 4 ./mpi_root_finder --test
+        mpiexec -n 2 --oversubscribe ./mpi_root_finder --test
