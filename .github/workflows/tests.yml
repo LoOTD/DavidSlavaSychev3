@@ -1,0 +1,52 @@
+name: MPI Tests
+
+on:
+  push:
+    branches: [ main, test_dev ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Install MPI
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y openmpi-bin libopenmpi-dev
+    
+    - name: Install build tools
+      run: |
+        sudo apt-get install -y cmake g++
+    
+    - name: Create build directory
+      run: mkdir -p build
+    
+    - name: Configure CMake
+      run: |
+        cd build
+        cmake ..
+    
+    - name: Build project
+      run: |
+        cd build
+        cmake --build .
+    
+    - name: Run tests (single process)
+      run: |
+        cd build
+        mpiexec -n 1 ./mpi_root_finder --test
+    
+    - name: Run tests (2 processes)
+      run: |
+        cd build
+        mpiexec -n 2 ./mpi_root_finder --test
+    
+    - name: Run tests (4 processes)
+      run: |
+        cd build
+        mpiexec -n 4 ./mpi_root_finder --test
