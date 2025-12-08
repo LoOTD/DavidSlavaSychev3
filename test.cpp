@@ -568,6 +568,7 @@ bool run_all_tests(int argc, char** argv) {
         all_passed &= global_passed;
 
         std::cout << "РЕЗУЛЬТАТЫ ТЕСТИРОВАНИЯ\n";
+        std::cout << "========================\n";
 
         if (all_passed) {
             std::cout << "ВСЕ ТЕСТЫ ПРОЙДЕНЫ УСПЕШНО!\n";
