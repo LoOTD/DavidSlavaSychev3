@@ -31,48 +31,48 @@ int main(int argc, char** argv) {
     double A, B, Z;
     const double EPSILON = 1e-10;
 
-    // ������� 0 ������ ������� ������
+    // Процесс 0 читает входные данные
     if (world_rank == 0) {
         std::cout << "========================================\n";
-        std::cout << "����� ������ ���������\n";
+        std::cout << "Поиск корней уравнения\n";
         std::cout << "========================================\n";
-        std::cout << "������� ����������� A: ";
+        std::cout << "Введите коэффициент A: ";
         std::cin >> A;
-        std::cout << "������� ����������� B: ";
+        std::cout << "Введите коэффициент B: ";
         std::cin >> B;
-        std::cout << "������� ������� Z (����� �� ������� [-Z; Z]): ";
+        std::cout << "Введите интервал Z (поиск на отрезке [-Z; Z]): ";
         std::cin >> Z;
-        std::cout << "\n���������: x^2 + " << A << "*x + " << B << " = 0\n";
-        std::cout << "������� ������: [" << -Z << "; " << Z << "]\n";
-        std::cout << "���������� ���������: " << world_size << "\n";
+        std::cout << "\nУравнение: x^2 + " << A << "*x + " << B << " = 0\n";
+        std::cout << "Отрезок поиска: [" << -Z << "; " << Z << "]\n";
+        std::cout << "Количество процессов: " << world_size << "\n";
         std::cout << "========================================\n\n";
     }
 
-    // ��������� ������� ������ ���� ���������
+    // Рассылка входных данных всем процессам
     MPI_Bcast(&A, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
     MPI_Bcast(&B, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
     MPI_Bcast(&Z, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
-    // ���������� ������� ������� ��� ������� ��������
+    // Вычисление границ отрезка для каждого процесса
     double segment_start = -Z;
     double segment_end = Z;
     double segment_length = segment_end - segment_start;
 
-    // ������ ������� �������� �� ����� ����������
+    // Каждый процесс работает на своем подотрезке
     double local_start = segment_start + world_rank * (segment_length / world_size);
     double local_end = segment_start + (world_rank + 1) * (segment_length / world_size);
 
-    // ���������� � �������� (��� �������)
-    std::cout << "������� " << world_rank << ": ������� ["
+    // Информация о процессе (для отладки)
+    std::cout << "Процесс " << world_rank << ": отрезок ["
         << local_start << "; " << local_end << "]" << std::endl;
 
-    // ����������� �������� ������
+    // Дискретизация рабочего отрезка
     int local_points = 1000;
     double step = (local_end - local_start) / local_points;
 
     std::vector<double> local_roots;
 
-    // ����� ������ �� ��������� �������
+    // Поиск корней на локальном отрезке
     for (int i = 0; i < local_points; i++) {
         double a = local_start + i * step;
         double b = a + step;
@@ -92,7 +92,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    // �������� ���������� � ���������� ��������� ������
+    // Сбор информации о количестве найденных корней
     int local_root_count = local_roots.size();
     std::vector<int> all_counts(world_size);
 
@@ -100,7 +100,7 @@ int main(int argc, char** argv) {
         all_counts.data(), 1, MPI_INT,
         0, MPI_COMM_WORLD);
 
-    // ������� 0 ��������� ����� ���������� ������ � ��������
+    // Процесс 0 вычисляет общее количество корней и смещения
     std::vector<int> displacements(world_size);
     int total_roots = 0;
 
@@ -111,19 +111,19 @@ int main(int argc, char** argv) {
         }
     }
 
-    // ��������� ����� ���������� ������ ���� ���������
+    // Рассылка общего количества корней всем процессам
     MPI_Bcast(&total_roots, 1, MPI_INT, 0, MPI_COMM_WORLD);
 
-    // �������� ��� ����� �� �������� 0
+    // Сбор всех корней на процессе 0
     std::vector<double> all_roots(total_roots);
 
     MPI_Gatherv(local_roots.data(), local_root_count, MPI_DOUBLE,
         all_roots.data(), all_counts.data(), displacements.data(), MPI_DOUBLE,
         0, MPI_COMM_WORLD);
 
-    // ������� 0 ������� ����������
+    // Процесс 0 выводит результаты
     if (world_rank == 0) {
-        // ������� ���������
+        // Удаление дубликатов
         std::vector<double> unique_roots;
         for (double root : all_roots) {
             bool duplicate = false;
@@ -139,39 +139,39 @@ int main(int argc, char** argv) {
         }
 
         std::cout << "\n========================================\n";
-        std::cout << "���������� ������\n";
+        std::cout << "Результаты поиска\n";
         std::cout << "========================================\n";
 
         if (!unique_roots.empty()) {
-            std::cout << "������� " << unique_roots.size() << " ������:\n";
+            std::cout << "Найдено " << unique_roots.size() << " корней:\n";
             for (size_t i = 0; i < unique_roots.size(); i++) {
                 std::cout << i + 1 << ". x = " << unique_roots[i]
                     << " (f(x) = " << f(unique_roots[i], A, B) << ")\n";
             }
         }
         else {
-            std::cout << "������ �� �������� ������� �� �������.\n";
+            std::cout << "Корни на указанном отрезке не найдены.\n";
 
-            // �������������� ����������
+            // Дополнительная информация
             double D = A * A - 4 * B;
-            std::cout << "\n�������������� ����������:\n";
-            std::cout << "������������ D = " << D << "\n";
+            std::cout << "\nДополнительная информация:\n";
+            std::cout << "Дискриминант D = " << D << "\n";
 
             if (D >= 0) {
                 double sqrtD = sqrt(D);
                 double x1 = (-A - sqrtD) / 2.0;
                 double x2 = (-A + sqrtD) / 2.0;
 
-                std::cout << "������������� ����� ���������:\n";
+                std::cout << "Теоретические корни уравнения:\n";
                 std::cout << "x1 = " << x1 << "\n";
                 std::cout << "x2 = " << x2 << "\n";
 
                 if ((x1 < -Z || x1 > Z) && (x2 < -Z || x2 > Z)) {
-                    std::cout << "��� ����� ��������� ��� ��������� �������.\n";
+                    std::cout << "Оба корня находятся вне указанного отрезка.\n";
                 }
             }
             else {
-                std::cout << "� ��������� ��� �������������� ������.\n";
+                std::cout << "У уравнения нет действительных корней.\n";
             }
         }
         std::cout << "========================================\n";
